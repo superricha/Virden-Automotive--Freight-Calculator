@@ -1,0 +1,252 @@
+import React, { useState } from "react";
+
+// Virden Automotive Freight Calculator
+// Single-file React component (no external libs).
+// Paste into a Create React App or Vite project's App.jsx/App.js
+
+export default function FreightCalculator() {
+  const [length, setLength] = useState(48); // inches
+  const [width, setWidth] = useState(48);
+  const [height, setHeight] = useState(48);
+  const [actualWeight, setActualWeight] = useState(500);
+  const [zoneRate, setZoneRate] = useState(23); // default Zone 2
+  const [fuelPct, setFuelPct] = useState(28);
+  const [gstPct, setGstPct] = useState(5);
+  const [liftgateUse, setLiftgateUse] = useState(false);
+  const [liftgateCharge, setLiftgateCharge] = useState(0); // optional flat add-on
+
+  // helper calculations
+  function calculate() {
+    // cubic weight (in lbs) using divisor 166
+    const cubicWeight = (length * width * height) / 166;
+    const billableWeight = Math.max(actualWeight, cubicWeight);
+    const cwt = billableWeight / 100.0;
+    const basePrice = cwt * zoneRate;
+    const liftCharge = liftgateUse ? Number(liftgateCharge || 0) : 0;
+    const fuelCharge = basePrice * (fuelPct / 100.0);
+    const gst = (basePrice + fuelCharge + liftCharge) * (gstPct / 100.0);
+    const total = basePrice + fuelCharge + liftCharge + gst;
+
+    return {
+      cubicWeight,
+      billableWeight,
+      cwt,
+      basePrice,
+      fuelCharge,
+      liftCharge,
+      gst,
+      total,
+    };
+  }
+
+  const res = calculate();
+
+  return (
+    <div style={styles.page}>
+      <h1 style={styles.h1}>Richard Freight — Rate Calculator</h1>
+
+      <div style={styles.container}>
+        <div style={styles.form}>
+          <h2 style={styles.h2}>Dimensions & Weight</h2>
+          <label style={styles.label}>Length (in)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={length}
+            onChange={(e) => setLength(Number(e.target.value))}
+          />
+
+          <label style={styles.label}>Width (in)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={width}
+            onChange={(e) => setWidth(Number(e.target.value))}
+          />
+
+          <label style={styles.label}>Height (in)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={height}
+            onChange={(e) => setHeight(Number(e.target.value))}
+          />
+
+          <label style={styles.label}>Actual Weight (lbs)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={actualWeight}
+            onChange={(e) => setActualWeight(Number(e.target.value))}
+          />
+
+          <h2 style={styles.h2}>Pricing</h2>
+
+          <label style={styles.label}>Zone Rate (per CWT)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={zoneRate}
+            onChange={(e) => setZoneRate(Number(e.target.value))}
+          />
+
+          <label style={styles.label}>Fuel Surcharge (%)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={fuelPct}
+            onChange={(e) => setFuelPct(Number(e.target.value))}
+          />
+
+          <label style={styles.label}>GST (%)</label>
+          <input
+            style={styles.input}
+            type="number"
+            value={gstPct}
+            onChange={(e) => setGstPct(Number(e.target.value))}
+          />
+
+          <div style={{ marginTop: 12 }}>
+            <label style={{ ...styles.label, display: "inline-flex", alignItems: "center" }}>
+              <input
+                type="checkbox"
+                checked={liftgateUse}
+                onChange={(e) => setLiftgateUse(e.target.checked)}
+                style={{ marginRight: 8 }}
+              />
+              Include Liftgate Flat Charge
+            </label>
+            {liftgateUse && (
+              <input
+                style={styles.input}
+                type="number"
+                value={liftgateCharge}
+                onChange={(e) => setLiftgateCharge(Number(e.target.value))}
+                placeholder="Liftgate charge (e.g. 35)"
+              />
+            )}
+          </div>
+        </div>
+
+        <div style={styles.summary}>
+          <h2 style={styles.h2}>Quote Breakdown</h2>
+
+          <div style={styles.row}>
+            <div>Cubic Weight (lbs)</div>
+            <div>{res.cubicWeight.toFixed(2)}</div>
+          </div>
+
+          <div style={styles.row}>
+            <div>Billable Weight (lbs)</div>
+            <div>{res.billableWeight.toFixed(2)}</div>
+          </div>
+
+          <div style={styles.row}>
+            <div>CWT Units</div>
+            <div>{res.cwt.toFixed(2)}</div>
+          </div>
+
+          <div style={styles.row}>
+            <div>Base Price (CWT × Zone Rate)</div>
+            <div>${res.basePrice.toFixed(2)}</div>
+          </div>
+
+          <div style={styles.row}>
+            <div>Fuel Surcharge ({fuelPct}%)</div>
+            <div>${res.fuelCharge.toFixed(2)}</div>
+          </div>
+
+          {liftgateUse && (
+            <div style={styles.row}>
+              <div>Liftgate Charge</div>
+              <div>${res.liftCharge.toFixed(2)}</div>
+            </div>
+          )}
+
+          <div style={styles.row}>
+            <div>GST ({gstPct}%)</div>
+            <div>${res.gst.toFixed(2)}</div>
+          </div>
+
+          <hr style={{ margin: "12px 0" }} />
+
+          <div style={{ ...styles.row, fontWeight: 700, fontSize: 18 }}>
+            <div>Total</div>
+            <div>${res.total.toFixed(2)}</div>
+          </div>
+
+          <p style={{ marginTop: 12, color: "#444" }}>
+            Tip: change <strong>Zone Rate</strong> to match your published rates per CWT
+            (e.g., Zone 1 = $20, Zone 2 = $23...). This calculator follows the exact
+            steps used in your Local Rate Guide: take the greater of actual or cubic
+            weight, convert to CWT, multiply by zone rate, add fuel + GST.
+          </p>
+
+          <button
+            style={styles.button}
+            onClick={() => {
+              // copy summary to clipboard
+              const txt = `Quote Summary:\nTotal: $${res.total.toFixed(2)} (Base: $${res.basePrice.toFixed(2)}, Fuel: $${res.fuelCharge.toFixed(2)}, GST: $${res.gst.toFixed(2)})`;
+              navigator.clipboard
+                .writeText(txt)
+                .then(() => alert("Quote copied to clipboard"))
+                .catch(() => alert("Could not copy"));
+            }}
+          >
+            Copy Quote
+          </button>
+        </div>
+      </div>
+
+      <footer style={{ marginTop: 24, color: "#666" }}>
+        Richard Freight Services • 24ft Box (Liftgate) • Max payload ~8,000 lbs
+      </footer>
+    </div>
+  );
+}
+
+const styles = {
+  page: {
+    fontFamily: "Inter, Arial, sans-serif",
+    padding: 24,
+    maxWidth: 980,
+    margin: "0 auto",
+  },
+  h1: { fontSize: 24, marginBottom: 8 },
+  h2: { fontSize: 18, marginBottom: 8 },
+  container: {
+    display: "flex",
+    gap: 16,
+    alignItems: "flex-start",
+  },
+  form: {
+    flex: 1,
+    padding: 16,
+    border: "1px solid #eee",
+    borderRadius: 8,
+  },
+  summary: {
+    width: 360,
+    padding: 16,
+    border: "1px solid #eee",
+    borderRadius: 8,
+  },
+  label: { display: "block", marginTop: 8, marginBottom: 6 },
+  input: { width: "100%", padding: 8, borderRadius: 6, border: "1px solid #ddd" },
+  row: {
+    display: "flex",
+    justifyContent: "space-between",
+    marginTop: 8,
+    padding: "6px 0",
+  },
+  button: {
+    marginTop: 12,
+    padding: "10px 14px",
+    borderRadius: 6,
+    border: "none",
+    background: "#2563eb",
+    color: "white",
+    cursor: "pointer",
+  },
+};
+
